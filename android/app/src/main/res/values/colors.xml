@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#F5F6F8</color>
+    <color name="card">#FFFFFF</color>
+    <color name="text">#1B2437</color>
+    <color name="muted">#7A8499</color>
+    <color name="line">#E5E8F0</color>
+    <color name="primary">#3B6EF5</color>
+    <color name="primary_dark">#2E58CC</color>
+    <color name="soft">#EDF2FF</color>
+    <color name="ok">#2FA36B</color>
+    <color name="warn">#D98A00</color>
+    <color name="err">#D0454A</color>
+    <color name="c1">#3B6EF5</color>
+    <color name="c2">#8A5CF6</color>
+    <color name="c3">#E0668A</color>
+    <color name="c4">#E58B2E</color>
+    <color name="c5">#2FA36B</color>
+    <color name="c6">#1C9AB5</color>
+    <color name="c7">#5B6B8C</color>
+    <color name="c8">#B05BC4</color>
+</resources>
