@@ -6,6 +6,9 @@ on:
       - 'v*'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,12 +21,18 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platforms;android-35 build-tools;35.0.0'
-      - name: Build unsigned APK
+      - name: Build APKs (universal + split ABIs)
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
-      - name: Sign APK
+          mkdir -p ../dist
+          VERSION="${GITHUB_REF_NAME#v}"
+          [ -z "$VERSION" ] && VERSION="dev"
+          cp app/build/outputs/apk/release/app-universal-release-unsigned.apk "../dist/wode-kebiao-${VERSION}-universal-unsigned.apk"
+          cp app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk "../dist/wode-kebiao-${VERSION}-arm64-v8a-unsigned.apk"
+          cp app/build/outputs/apk/release/app-armeabi-v7a-release-unsigned.apk "../dist/wode-kebiao-${VERSION}-armeabi-v7a-unsigned.apk"
+      - name: Sign APKs
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -32,12 +41,40 @@ jobs:
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$BT/zipalign" -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
-          "$BT/apksigner" sign --ks release.keystore --ks-key-alias "$KEY_ALIAS" \
-            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD aligned.apk
-          "$BT/apksigner" verify aligned.apk
-          cp aligned.apk "我的课表-${GITHUB_REF_NAME}.apk"
+          for f in dist/*-unsigned.apk; do
+            out="${f%-unsigned.apk}.apk"
+            "$BT/zipalign" -f 4 "$f" "$out"
+            "$BT/apksigner" sign --ks release.keystore --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD "$out"
+            "$BT/apksigner" verify "$out"
+            rm -f "$f"
+          done
+          ls -la dist
       - uses: actions/upload-artifact@v4
         with:
-          name: apk
-          path: 我的课表-*.apk
+          name: wode-kebiao-apks
+          path: dist/*.apk
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          {
+            echo "## 我的课表 ${GITHUB_REF_NAME}"
+            echo ""
+            echo "纯原生 Android 课表应用。"
+            echo ""
+            echo "### 安装包"
+            echo "- \`wode-kebiao-${VERSION}-universal.apk\`：全架构通用版（所有手机都能装）"
+            echo "- \`wode-kebiao-${VERSION}-arm64-v8a.apk\`：64 位手机专用（体积更小）"
+            echo "- \`wode-kebiao-${VERSION}-armeabi-v7a.apk\`：32 位手机专用（体积更小）"
+            echo ""
+            echo "### 功能"
+            echo "表格式周课表、本期课表、教学周历、校园 SSO 登录、课前提醒、桌面小组件、教务消息每 10 分钟轮询、按周导入日历、分享课表（微信/QQ）、应用内检查更新等。"
+          } > /tmp/notes.md
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/*.apk --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/*.apk --title "我的课表 $GITHUB_REF_NAME" --notes-file /tmp/notes.md
+          fi

@@ -1,4 +1,4 @@
-# 我的课表（v1.0.0）
+# 我的课表（v1.0.1）
 
 纯 Kotlin 原生 Android 课表应用（包名 `com.kb.local`，应用名「我的课表」）：界面全部由原生 View 构建，除校园 SSO 登录页和内置教务页使用 WebView 外不加载任何网页；APK 约 4.1MB。
 
@@ -75,4 +75,18 @@ cd android
 # 再用 apksigner 签名（发布密钥不入库，保存在 GitHub Actions Secrets）
 ```
 
-发布包：[`dist/我的课表-v1.0.0.apk`](../dist/我的课表-v1.0.0.apk)。
+## 打包产物
+
+`./gradlew assembleRelease` 会输出三种 APK（`app/build/outputs/apk/release/`）：
+
+- `app-universal-release-unsigned.apk`：全架构通用版（arm64-v8a + armeabi-v7a）
+- `app-arm64-v8a-release-unsigned.apk`：64 位手机专用版
+- `app-armeabi-v7a-release-unsigned.apk`：32 位手机专用版
+
+推 `v*` 标签后 GitHub Actions 会自动编译、签名并创建 Release 上传这三个安装包（文件名分别为 `wode-kebiao-<版本>-universal.apk`、`-arm64-v8a.apk`、`-armeabi-v7a.apk`）。
+
+## 检查更新
+
+应用内「设置 → 检查更新」与「更多 → 检查更新」会请求 GitHub Releases 最新版本（`api.github.com/repos/cdyUuu/wode-kebiao/releases/latest`），与当前 `BuildConfig.VERSION_NAME` 比较；启动时静默检查（最多每 12 小时一次），发现新版本弹窗展示更新说明并可前往下载。
+
+发布包：[`dist/我的课表-v1.0.1.apk`](../dist/我的课表-v1.0.1.apk)。

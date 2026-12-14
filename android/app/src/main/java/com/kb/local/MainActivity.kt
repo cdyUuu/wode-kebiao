@@ -78,6 +78,7 @@ class MainActivity : AppCompatActivity() {
     private val io = Executors.newSingleThreadExecutor()
     private var refreshing = false
     private var unlocking = false
+    private var updateChecking = false
     private var notifyStatusUpdater: (() -> Unit)? = null
     private var pendingExport: Pair<String, String>? = null
 
@@ -167,6 +168,10 @@ class MainActivity : AppCompatActivity() {
 
         if (!cfg.onboarded) {
             main.postDelayed({ maybeOnboard() }, 450)
+        }
+        // 静默检查更新：最多每 12 小时一次
+        if (System.currentTimeMillis() - Store.lastUpdateCheck > 12 * 3600 * 1000L) {
+            main.postDelayed({ if (!isFinishing) checkUpdate(true) }, 1800)
         }
         if (hasAccount() && cfg.interval > 0) {
             main.postDelayed({ if (!isFinishing) refresh(true) }, 600)
@@ -1059,6 +1064,7 @@ class MainActivity : AppCompatActivity() {
             tools.add(Triple("📶", "网络检测") { dlg?.dismiss(); checkNetwork() })
             tools.add(Triple("📜", "运行日志") { dlg?.dismiss(); showLogs() })
             tools.add(Triple("🔔", "测试通知") { dlg?.dismiss(); testNotify() })
+            tools.add(Triple("🔄", "检查更新") { dlg?.dismiss(); checkUpdate(false) })
             box.addView(makeGrid(tools) { it.third() })
             box.addView(sheetButton("关闭", primary = false) { dlg?.dismiss() }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
         }
@@ -1180,6 +1186,8 @@ class MainActivity : AppCompatActivity() {
 
             box.addView(text("桌面小组件：桌面长按 → 添加小组件 → 选「我的课表」，只显示当前周今天真实要上的课。", 10.5f, col(R.color.muted)).apply { setPadding(0, dp(12), 0, 0) })
 
+            box.addView(sheetButton("🔄 检查更新（当前 v${BuildConfig.VERSION_NAME}）", primary = false) { checkUpdate(false) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
+
             val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(18), 0, 0) }
             actions.addView(sheetButton("取消", primary = false) { dlg?.dismiss() }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(5) })
             actions.addView(sheetButton("保存") {
@@ -1202,6 +1210,63 @@ class MainActivity : AppCompatActivity() {
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(5) })
             box.addView(actions)
         }
+    }
+
+    // ---------- 检查更新（GitHub Releases） ----------
+    private fun checkUpdate(silent: Boolean) {
+        if (updateChecking) {
+            if (!silent) toast("正在检查更新…")
+            return
+        }
+        updateChecking = true
+        if (!silent) toast("正在检查更新…")
+        io.execute {
+            val info = Updater.fetchLatest()
+            main.post {
+                updateChecking = false
+                if (isFinishing) return@post
+                Store.lastUpdateCheck = System.currentTimeMillis()
+                if (info == null) {
+                    if (!silent) toast("检查更新失败，请检查网络后重试", "warn")
+                    return@post
+                }
+                Logs.log(this, "INFO", "update", "检查更新：最新=v${info.version} 当前=v${BuildConfig.VERSION_NAME}")
+                if (Updater.isNewer(info.version, BuildConfig.VERSION_NAME)) {
+                    showUpdateDialog(info)
+                } else if (!silent) {
+                    toast("已是最新版本 v${BuildConfig.VERSION_NAME}", "ok")
+                }
+            }
+        }
+    }
+
+    private fun showUpdateDialog(info: Updater.ReleaseInfo) {
+        val notes = info.notes.trim().let { if (it.length > 700) it.take(700) + "…" else it }
+        val sizeText = if (info.apkSize > 0) {
+            val mb = info.apkSize / 1024.0 / 1024.0
+            "（" + String.format(Locale.US, "%.1f", mb) + "MB）"
+        } else ""
+        val msg = buildString {
+            append("当前版本：v").append(BuildConfig.VERSION_NAME).append("\n")
+            append("最新版本：v").append(info.version)
+            if (sizeText.isNotBlank()) append(sizeText)
+            append("\n\n")
+            if (notes.isNotBlank()) append(notes)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("发现新版本 v${info.version}")
+            .setMessage(msg)
+            .setPositiveButton("前往下载") { _, _ ->
+                val url = info.apkUrl.ifBlank { info.pageUrl }
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    Logs.log(this, "INFO", "update", "打开下载：$url")
+                } catch (_: Exception) {
+                    toast("未找到可用的浏览器", "warn")
+                }
+            }
+            .setNegativeButton("稍后", null)
+            .show()
     }
 
     // ---------- 搜索 ----------

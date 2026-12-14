@@ -89,6 +89,10 @@ object Store {
         get() = sp.getInt("bgWeek", -1)
         set(v) { sp.edit().putInt("bgWeek", v).apply() }
 
+    var lastUpdateCheck: Long
+        get() = sp.getLong("lastUpdateCheck", 0L)
+        set(v) { sp.edit().putLong("lastUpdateCheck", v).apply() }
+
     // ---------- 教务消息 ----------
     var msgJson: String?
         get() = sp.getString("msgJson", null)
