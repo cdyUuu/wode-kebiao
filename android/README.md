@@ -1,4 +1,4 @@
-# 我的课表（v1.0.1）
+# 我的课表（v1.0.2）
 
 纯 Kotlin 原生 Android 课表应用（包名 `com.kb.local`，应用名「我的课表」）：界面全部由原生 View 构建，除校园 SSO 登录页和内置教务页使用 WebView 外不加载任何网页；APK 约 4.1MB。
 
@@ -89,4 +89,4 @@ cd android
 
 应用内「设置 → 检查更新」与「更多 → 检查更新」会请求 GitHub Releases 最新版本（`api.github.com/repos/cdyUuu/wode-kebiao/releases/latest`），与当前 `BuildConfig.VERSION_NAME` 比较；启动时静默检查（最多每 12 小时一次），发现新版本弹窗展示更新说明并可前往下载。
 
-发布包：[`dist/我的课表-v1.0.1.apk`](../dist/我的课表-v1.0.1.apk)。
+发布包：[`dist/我的课表-v1.0.2.apk`](../dist/我的课表-v1.0.2.apk)。

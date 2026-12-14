@@ -149,9 +149,9 @@ data class JwMessage(
 data class Building(val name: String, val lng: Double, val lat: Double)
 
 val CAMPUS_BUILDINGS: List<Building> = listOf(
-    Building("一教学楼", 113.10478985, 28.21417231),
+    Building("一教学楼", 113.10705230, 28.21416167),
     Building("二教学楼", 113.10653865, 28.21406241),
-    Building("三教学楼", 113.10705230, 28.21416167)
+    Building("三教学楼", 113.10478985, 28.21417231)
 )
 
 /** 从教室名（如“三教614”“一教213”“二教学楼305”）识别所属教学楼 */
