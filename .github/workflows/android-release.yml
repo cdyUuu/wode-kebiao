@@ -53,7 +53,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: wode-kebiao-apks
-          path: dist/*.apk
+          path: dist/wode-kebiao-*.apk
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
@@ -74,7 +74,7 @@ jobs:
             echo "表格式周课表、本期课表、教学周历、校园 SSO 登录、课前提醒、桌面小组件、教务消息每 10 分钟轮询、按周导入日历、分享课表（微信/QQ）、应用内检查更新等。"
           } > /tmp/notes.md
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" dist/*.apk --clobber
+            gh release upload "$GITHUB_REF_NAME" dist/wode-kebiao-*.apk --clobber
           else
-            gh release create "$GITHUB_REF_NAME" dist/*.apk --title "我的课表 $GITHUB_REF_NAME" --notes-file /tmp/notes.md
+            gh release create "$GITHUB_REF_NAME" dist/wode-kebiao-*.apk --title "我的课表 $GITHUB_REF_NAME" --notes-file /tmp/notes.md
           fi
