@@ -42,14 +42,13 @@ class WidgetProvider : AppWidgetProvider() {
             val body = StringBuilder()
             try {
                 val payloadStr = Store.payloadJson
-                val cfg = Store.loadCfg()
-                val authed = payloadStr?.let { JSONObject(it).optBoolean("authed", false) } ?: false
-                if (payloadStr.isNullOrBlank() || !authed) {
+                val p = payloadStr?.let { try { JSONObject(it) } catch (_: Exception) { null } }
+                val kb = p?.optJSONArray("kbList")
+                // 只判断本地是否有课表缓存，不依赖登录态：离线 / 登录失效也能正常显示
+                if (p == null || kb == null || kb.length() == 0) {
                     title = "我的课表"
                     body.append("尚未登录\n点开应用登录后获取课表")
                 } else {
-                    val p = JSONObject(payloadStr)
-                    val kb = p.optJSONArray("kbList") ?: JSONArray()
                     val periods = p.optJSONObject("periods")
                     val zcList = parseZc(p.optJSONArray("zcList")?.toString() ?: "[]")
                     val storedWeek = p.optInt("week", 1)

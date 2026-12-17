@@ -70,12 +70,14 @@ object MessageCenter {
                 try {
                     if (fresh.size == 1) {
                         val m = fresh[0]
-                        Notify.showMessage(ctx, m.title, m.content)
+                        Notify.showMessage(ctx, m.title, m.content, m.time, 1)
                     } else {
                         Notify.showMessage(
                             ctx,
                             "教务有 ${fresh.size} 条新消息",
-                            fresh.take(3).joinToString("\n") { "· ${it.title}" }
+                            fresh.take(3).joinToString("\n") { "· ${it.title}" },
+                            "",
+                            fresh.size
                         )
                     }
                 } catch (_: Exception) {}
@@ -96,7 +98,18 @@ object MessageCenter {
             val fresh = saveAndFindNew(ctx, list, true)
             Logs.log(ctx, "INFO", "msg", "后台检查消息：共 ${list.size} 条，新 ${fresh.size} 条")
         } catch (e: Api.LoginExpiredException) {
-            Logs.log(ctx, "WARN", "msg", "后台消息检查：登录已失效")
+            Logs.log(ctx, "WARN", "msg", "后台消息检查：登录已失效，尝试本机账号自动重登")
+            if (AutoLogin.tryRelogin(ctx, cfg.cookie, "消息检查")) {
+                try {
+                    val list2 = Api.fetchMessages(Store.loadCfg().cookie)
+                    val fresh2 = saveAndFindNew(ctx, list2, true)
+                    Logs.log(ctx, "INFO", "msg", "重登后检查消息：共 ${list2.size} 条，新 ${fresh2.size} 条")
+                } catch (e2: Exception) {
+                    Logs.log(ctx, "WARN", "msg", "重登后消息检查失败：${e2.message}")
+                }
+            } else {
+                Logs.log(ctx, "WARN", "msg", "后台消息检查：登录已失效")
+            }
         } catch (e: Exception) {
             Logs.log(ctx, "WARN", "msg", "后台消息检查失败：${e.message}")
         }

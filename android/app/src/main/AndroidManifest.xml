@@ -35,6 +35,19 @@
             android:configChanges="orientation|keyboardHidden|screenSize"
             android:theme="@style/Theme.KB" />
 
+        <activity
+            android:name=".RelaxActivity"
+            android:exported="false"
+            android:configChanges="orientation|keyboardHidden|screenSize"
+            android:theme="@style/Theme.KB" />
+
+        <activity
+            android:name=".ZxlActivity"
+            android:exported="false"
+            android:configChanges="orientation|keyboardHidden|screenSize|uiMode"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.KB" />
+
         <receiver
             android:name=".WidgetProvider"
             android:exported="false"
@@ -47,6 +60,11 @@
                 android:resource="@xml/widget_info" />
         </receiver>
 
+        <service
+            android:name=".ReminderService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <receiver android:name=".ReminderReceiver" android:exported="false" />
         <receiver android:name=".BackgroundRefreshReceiver" android:exported="false" />
         <receiver android:name=".MessageCheckReceiver" android:exported="false" />
@@ -54,6 +72,8 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
     </application>
@@ -65,9 +85,12 @@
     <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
 </manifest>

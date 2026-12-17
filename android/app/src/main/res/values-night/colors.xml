@@ -1,14 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#121722</color>
-    <color name="card">#1C2330</color>
-    <color name="text">#EDF1FA</color>
-    <color name="muted">#8A94A8</color>
-    <color name="line">#2A3345</color>
-    <color name="primary">#5B8CFF</color>
-    <color name="primary_dark">#3B6EF5</color>
-    <color name="soft">#202A3D</color>
-    <color name="ok">#35B77A</color>
-    <color name="warn">#E5A02E</color>
-    <color name="err">#E0666A</color>
+    <!-- 语义色：深色。文字对比度 ≥ 4.5:1，小字目标 7:1 -->
+    <color name="bg">#0E1117</color>
+    <color name="card">#181C25</color>
+    <color name="text">#EEF1F7</color>
+    <color name="muted">#A7B0C0</color>
+    <color name="line">#2A303D</color>
+    <color name="primary">#3A5BD9</color>
+    <color name="primary_dark">#2F4BC0</color>
+    <color name="accent">#8FADFF</color>
+    <color name="soft">#1D2433</color>
+    <color name="ok">#4CC38A</color>
+    <color name="warn">#E0A030</color>
+    <color name="err">#F0716C</color>
+
+    <color name="c1">#9DB5FF</color>
+    <color name="c1_bg">#1D2A4D</color>
+    <color name="c2">#B9A0FF</color>
+    <color name="c2_bg">#2A2145</color>
+    <color name="c3">#FF9DBF</color>
+    <color name="c3_bg">#3A1C2A</color>
+    <color name="c4">#FFB870</color>
+    <color name="c4_bg">#3A2A14</color>
+    <color name="c5">#6FD3A0</color>
+    <color name="c5_bg">#133327</color>
+    <color name="c6">#6ACFDF</color>
+    <color name="c6_bg">#0F3138</color>
+    <color name="c7">#AEBBD4</color>
+    <color name="c7_bg">#232B3B</color>
+    <color name="c8">#DBA0F0</color>
+    <color name="c8_bg">#331F3B</color>
 </resources>

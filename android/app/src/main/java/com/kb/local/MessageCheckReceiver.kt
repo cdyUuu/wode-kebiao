@@ -16,6 +16,8 @@ class MessageCheckReceiver : BroadcastReceiver() {
             } catch (e: Exception) {
                 Logs.log(ctx, "ERR", "msg", "后台消息检查异常: ${e.message}")
             } finally {
+                // 一次性闹钟：检查完成后续期下一次（Doze 下也能持续轮询）
+                try { AlarmScheduler.restoreMessageCheck(ctx) } catch (_: Exception) {}
                 pending.finish()
             }
         }

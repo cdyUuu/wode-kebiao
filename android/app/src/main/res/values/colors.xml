@@ -1,22 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#F5F6F8</color>
+    <!-- 语义色：浅色。所有文字/背景组合对比度 ≥ 4.5:1（WCAG AA） -->
+    <color name="bg">#F1F2F6</color>
     <color name="card">#FFFFFF</color>
-    <color name="text">#1B2437</color>
-    <color name="muted">#7A8499</color>
-    <color name="line">#E5E8F0</color>
-    <color name="primary">#3B6EF5</color>
-    <color name="primary_dark">#2E58CC</color>
-    <color name="soft">#EDF2FF</color>
-    <color name="ok">#2FA36B</color>
-    <color name="warn">#D98A00</color>
-    <color name="err">#D0454A</color>
-    <color name="c1">#3B6EF5</color>
-    <color name="c2">#8A5CF6</color>
-    <color name="c3">#E0668A</color>
-    <color name="c4">#E58B2E</color>
-    <color name="c5">#2FA36B</color>
-    <color name="c6">#1C9AB5</color>
-    <color name="c7">#5B6B8C</color>
-    <color name="c8">#B05BC4</color>
+    <color name="text">#161B26</color>
+    <color name="muted">#5A6375</color>
+    <color name="line">#E2E5EE</color>
+    <!-- primary 用于填充按钮/徽标（白字对比度 6.31:1）；accent 用于文字与图标（5.40:1 起） -->
+    <color name="primary">#2F53D6</color>
+    <color name="primary_dark">#2442AE</color>
+    <color name="accent">#2F53D6</color>
+    <color name="soft">#E8EDFF</color>
+    <color name="ok">#18794E</color>
+    <color name="warn">#8A5A00</color>
+    <color name="err">#B3261E</color>
+
+    <!-- 课程色：cN 为墨色文字/色条，cN_bg 为浅色纸面底 -->
+    <color name="c1">#2B4FD0</color>
+    <color name="c1_bg">#E7EDFF</color>
+    <color name="c2">#6A3FD8</color>
+    <color name="c2_bg">#EFEAFF</color>
+    <color name="c3">#B02B62</color>
+    <color name="c3_bg">#FFE8F0</color>
+    <color name="c4">#A35600</color>
+    <color name="c4_bg">#FFF0DE</color>
+    <color name="c5">#16734A</color>
+    <color name="c5_bg">#E3F5EB</color>
+    <color name="c6">#0E6E80</color>
+    <color name="c6_bg">#E1F4F7</color>
+    <color name="c7">#44546E</color>
+    <color name="c7_bg">#E9EDF5</color>
+    <color name="c8">#8A2FA0</color>
+    <color name="c8_bg">#F5E8FB</color>
 </resources>

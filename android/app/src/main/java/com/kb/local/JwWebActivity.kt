@@ -41,30 +41,34 @@ class JwWebActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundColor(col(R.color.card))
-            setPadding(dp(6), dp(8), dp(6), dp(8))
+            setPadding(dp(4), dp(4), dp(4), dp(4))
         }
         val back = TextView(this).apply {
             text = "‹ 返回"
-            textSize = 13f
-            setTextColor(col(R.color.primary))
+            textSize = 14f
+            setTextColor(col(R.color.accent))
             gravity = Gravity.CENTER
-            setPadding(dp(8), dp(4), dp(8), dp(4))
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            minimumHeight = dp(48)
             setOnClickListener { finish() }
         }
         bar.addView(back, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         titleView = TextView(this).apply {
             text = pageTitle
-            textSize = 14f
+            textSize = 16f
             setTextColor(col(R.color.text))
             gravity = Gravity.CENTER
+            setSingleLine(true)
+            ellipsize = android.text.TextUtils.TruncateAt.END
         }
         bar.addView(titleView, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val refresh = TextView(this).apply {
-            text = "⟳ 刷新"
-            textSize = 13f
-            setTextColor(col(R.color.primary))
+            text = "刷新"
+            textSize = 14f
+            setTextColor(col(R.color.accent))
             gravity = Gravity.CENTER
-            setPadding(dp(8), dp(4), dp(8), dp(4))
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            minimumHeight = dp(48)
             setOnClickListener { webView.reload() }
         }
         bar.addView(refresh, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -82,6 +86,7 @@ class JwWebActivity : AppCompatActivity() {
         }
         root.addView(webView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
+        applySystemBars()
 
         // 注入已保存的 Cookie（CK），直接进入已登录的教务系统
         injectSavedCookie()
@@ -103,8 +108,11 @@ class JwWebActivity : AppCompatActivity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 val u = url ?: return
-                if (u.contains(DOMAIN) && u.contains("/jwglxt/")) {
-                    view?.postDelayed({ captureFreshCookie() }, 350)
+                val lower = u.lowercase()
+                // 只有真正进入教务系统页面才抓 Cookie，避免把未登录的 login_slogin 会话误当成登录态
+                if (u.contains(DOMAIN) && lower.contains("/jwglxt/") &&
+                    !lower.contains("login_slogin") && !lower.contains("init_cxbrowser") && !lower.contains("jasiglogin")) {
+                    view?.postDelayed({ captureFreshCookie() }, 600)
                 }
             }
 

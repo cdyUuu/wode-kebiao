@@ -13,13 +13,19 @@ data class Cfg(
     var xnm: String = "2026",
     var xqm: String = "3",
     var interval: Int = 30,
+    /** 主动唤醒时机：true=按当前课表智能唤醒，false=固定间隔 */
+    var smartWake: Boolean = true,
     var notify: Int = 10,
+    /** 下课提醒：下课后通知下一节课的课程、时间与教室 */
+    var endNotify: Boolean = true,
     var lock: Int = 0,
     var theme: String = "auto",
     var authed: Boolean = false,
     var loggedIn: Boolean = false,
     var onboarded: Boolean = false,
-    var currentWeek: Int = 0
+    var currentWeek: Int = 0,
+    /** 系统日历可靠提醒：写入系统日历，由系统日历 App 到点提醒，穿透国产 ROM 对后台进程的冻结 */
+    var calendarReminder: Boolean = false
 )
 
 data class ZcWeek(val zs: Int, val rq: String) {

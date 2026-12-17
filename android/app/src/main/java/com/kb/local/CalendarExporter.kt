@@ -168,6 +168,84 @@ object CalendarExporter {
         return ImportOutcome(count, calName, error)
     }
 
+    /**
+     * 可靠提醒专用：把未来 windowDays 天内的课程写成系统日历事件 + 提前 remindMinutes 分钟的系统提醒。
+     * 由系统日历 App 到点触发通知，完全不依赖本 APP 进程，可穿透 vivo / 小米对后台进程的冻结。
+     * 使用独立标记 MYKBR_ 与独立日历，不干扰用户手动导入的课表（MYKB_）。
+     * @param remindMinutes 提前提醒分钟；<=0 时只写事件、不写提醒
+     */
+    fun syncReminderEvents(
+        ctx: Context,
+        events: List<EventInfo>,
+        remindMinutes: Int,
+        windowDays: Int = 21
+    ): ImportOutcome {
+        val cr: ContentResolver = ctx.contentResolver
+        val now = System.currentTimeMillis()
+        val until = now + windowDays * 24 * 3600_000L
+        val future = events.filter { it.endMs > now && it.startMs <= until && it.startMs > 0 }
+        if (future.isEmpty()) {
+            // 没有未来课程时，仍要清理此前写入的旧提醒事件，避免残留
+            try {
+                cr.delete(
+                    CalendarContract.Events.CONTENT_URI,
+                    CalendarContract.Events.DESCRIPTION + " LIKE ?",
+                    arrayOf("%MYKBR_%")
+                )
+            } catch (_: Exception) {}
+            return ImportOutcome(0, "", "未来 ${windowDays} 天没有可提醒的课程")
+        }
+
+        var targetId = getOrCreateReminderCalendar(cr)
+        if (targetId <= 0L) return ImportOutcome(0, "", "无法创建提醒日历，请检查系统日历权限")
+
+        // 只清理本方法写入（DESCRIPTION 含 MYKBR_）的事件，绝不动用户自己的日程
+        try {
+            cr.delete(
+                CalendarContract.Events.CONTENT_URI,
+                CalendarContract.Events.DESCRIPTION + " LIKE ?",
+                arrayOf("%MYKBR_%")
+            )
+        } catch (_: Exception) {}
+
+        val tz = TimeZone.getDefault().id
+        var count = 0
+        var error: String? = null
+        for (ev in future) {
+            val cv = ContentValues().apply {
+                put(CalendarContract.Events.CALENDAR_ID, targetId)
+                put(CalendarContract.Events.TITLE, "上课提醒 · ${ev.title}")
+                put(CalendarContract.Events.EVENT_LOCATION, ev.location)
+                val where = listOfNotNull(ev.timeText.takeIf { it.isNotBlank() }, ev.location.takeIf { it.isNotBlank() }).joinToString(" ")
+                put(CalendarContract.Events.DESCRIPTION, "MYKBR_|${ev.teacher}|${ev.jc}|$where")
+                put(CalendarContract.Events.DTSTART, ev.startMs)
+                put(CalendarContract.Events.DTEND, ev.endMs)
+                put(CalendarContract.Events.EVENT_TIMEZONE, tz)
+                put(CalendarContract.Events.ALL_DAY, 0)
+                put(CalendarContract.Events.HAS_ALARM, if (remindMinutes > 0) 1 else 0)
+            }
+            try {
+                val uri = cr.insert(CalendarContract.Events.CONTENT_URI, cv) ?: continue
+                val eventId = uri.lastPathSegment?.toLongOrNull() ?: continue
+                if (remindMinutes > 0) {
+                    try {
+                        val rem = ContentValues().apply {
+                            put(CalendarContract.Reminders.EVENT_ID, eventId)
+                            put(CalendarContract.Reminders.MINUTES, remindMinutes)
+                            put(CalendarContract.Reminders.METHOD, CalendarContract.Reminders.METHOD_ALERT)
+                        }
+                        cr.insert(CalendarContract.Reminders.CONTENT_URI, rem)
+                    } catch (_: Exception) { error = "提醒写入失败，请检查系统日历权限" }
+                }
+                count++
+            } catch (e: Exception) {
+                error = "写入失败：${e.message}"
+            }
+        }
+        Logs.log(ctx, "INFO", "calendar", "系统日历可靠提醒：写入未来 ${windowDays} 天 $count 条（提前 ${remindMinutes} 分钟）" + (error?.let { "，错误：$it" } ?: ""))
+        return ImportOutcome(count, "系统日历提醒", error)
+    }
+
     /** 返回 -1 表示查询本身失败（不据此判定写入失败） */
     private fun verifyCount(cr: ContentResolver, calId: Long, events: List<EventInfo>): Int {
         return try {
@@ -223,6 +301,39 @@ object CalendarExporter {
                 put(CalendarContract.Calendars.VISIBLE, 1)
                 put(CalendarContract.Calendars.SYNC_EVENTS, 1)
                 put(CalendarContract.Calendars.CALENDAR_COLOR, 0xFF3B6EF5.toInt())
+                put(CalendarContract.Calendars.CALENDAR_TIME_ZONE, TimeZone.getDefault().id)
+            }
+            val uri = cr.insert(
+                asSyncAdapter(CalendarContract.Calendars.CONTENT_URI, name, CalendarContract.ACCOUNT_TYPE_LOCAL), v
+            )
+            uri?.lastPathSegment?.toLongOrNull() ?: -1L
+        } catch (_: Exception) { -1L }
+    }
+
+    /** 可靠提醒专用日历（与用户手动导入课表的本地日历分离） */
+    private fun getOrCreateReminderCalendar(cr: ContentResolver): Long {
+        val name = "课表提醒"
+        try {
+            val sel = CalendarContract.Calendars.NAME + "=? AND " + CalendarContract.Calendars.ACCOUNT_TYPE + "=?"
+            cr.query(
+                CalendarContract.Calendars.CONTENT_URI,
+                arrayOf(CalendarContract.Calendars._ID),
+                sel,
+                arrayOf(name, CalendarContract.ACCOUNT_TYPE_LOCAL),
+                null
+            )?.use { c -> if (c.moveToFirst()) return c.getLong(0) }
+        } catch (_: Exception) {}
+        return try {
+            val v = ContentValues().apply {
+                put(CalendarContract.Calendars.NAME, name)
+                put(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME, name)
+                put(CalendarContract.Calendars.ACCOUNT_NAME, name)
+                put(CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL)
+                put(CalendarContract.Calendars.OWNER_ACCOUNT, name)
+                put(CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL, CalendarContract.Calendars.CAL_ACCESS_OWNER)
+                put(CalendarContract.Calendars.VISIBLE, 1)
+                put(CalendarContract.Calendars.SYNC_EVENTS, 1)
+                put(CalendarContract.Calendars.CALENDAR_COLOR, 0xFF2F53D6.toInt())
                 put(CalendarContract.Calendars.CALENDAR_TIME_ZONE, TimeZone.getDefault().id)
             }
             val uri = cr.insert(

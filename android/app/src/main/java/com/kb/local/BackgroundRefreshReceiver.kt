@@ -13,7 +13,12 @@ class BackgroundRefreshReceiver : BroadcastReceiver() {
         Executors.newSingleThreadExecutor().execute {
             try { work(ctx) } catch (e: Exception) {
                 Logs.log(ctx, "ERR", "bg", "后台刷新异常: ${e.message}")
-            } finally { pending.finish() }
+            } finally {
+                // 一次性闹钟：执行完成后续期下一次，同时补齐提醒闹钟链条（防止被系统清理后断链）
+                try { AlarmScheduler.restoreBackground(ctx) } catch (_: Exception) {}
+                try { AlarmScheduler.rebuildFromStore(ctx) } catch (_: Exception) {}
+                pending.finish()
+            }
         }
     }
 
@@ -35,6 +40,12 @@ class BackgroundRefreshReceiver : BroadcastReceiver() {
                 Regex("<title>[^<]*(登录|Login)", RegexOption.IGNORE_CASE).containsMatchIn(head)
         val hasData = head.contains("dqzc") || head.contains("xskbcx") || head.contains("kbList")
         if (loginPage && !hasData) {
+            Logs.log(ctx, "WARN", "bg", "后台探测：登录已失效，尝试本机账号自动重登")
+            if (AutoLogin.tryRelogin(ctx, cfg.cookie, "后台刷新")) {
+                Logs.log(ctx, "INFO", "bg", "后台探测：已用本机账号自动重登成功")
+                WidgetProvider.updateAll(ctx)
+                return
+            }
             Logs.log(ctx, "WARN", "bg", "后台探测：登录已失效")
             val c = Store.loadCfg(); c.authed = false; c.loggedIn = false; Store.saveCfg(c)
             Notify.show(ctx, "登录已失效", "课表无法刷新，点开应用重新登录", 91001)
